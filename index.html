@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>A secret message from Santa</title>
+<style>
+  :root { --gold:#ffd77a; --cream:#fff4dc; --ink:#3a1f14; --red:#c8202f; --tree:url("art/tree.webp"); --stage:url("art/stage.webp"); }
+  * { box-sizing:border-box; margin:0; }
+  html, body { height:100%; background:#140b08; }
+  body { font-family:"Trebuchet MS","Segoe UI",sans-serif; color:var(--cream); overflow-x:hidden; }
+  .bg { position:fixed; inset:-40px; background-size:cover; background-position:center; transition:opacity 1.2s; }
+  #bgTree { background-image:linear-gradient(rgba(16,8,6,.45),rgba(16,8,6,.6)),var(--tree); filter:blur(14px); }
+  #bgStage { background-image:linear-gradient(rgba(10,5,5,.1),rgba(10,5,5,.55)),var(--stage); opacity:0; }
+  body.finale #bgStage { opacity:1; }
+  #snow { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:1; }
+  main { position:relative; z-index:2; min-height:100%; display:grid; place-items:center; padding:18px 14px 34px; }
+  .stage { display:none; width:100%; max-width:620px; text-align:center; }
+  .stage.on { display:block; animation:rise .7s ease-out; }
+  @keyframes rise { from { opacity:0; transform:translateY(26px) scale(.97); } }
+  h1, h2 { font-family:Georgia,"Times New Roman",serif; line-height:1.12; text-wrap:balance; color:var(--gold); text-shadow:0 2px 0 #7a3d0c,0 6px 22px rgba(0,0,0,.75); }
+  h1 { font-size:clamp(2.1rem,9vw,3.3rem); } h2 { font-size:clamp(1.7rem,7vw,2.5rem); }
+  p { font-size:1.15rem; line-height:1.5; text-shadow:0 2px 8px rgba(0,0,0,.8); }
+  button { font:inherit; font-weight:bold; border:0; cursor:pointer; color:#fff; background:none; }
+  button:focus-visible { outline:4px solid #fff; outline-offset:3px; }
+  .big { font-size:1.3rem; padding:16px 32px; border-radius:999px; margin-top:20px; background:linear-gradient(#ee4b55,#b3121f); border:2px solid var(--gold);
+         box-shadow:0 6px 0 #6d0a13,0 14px 30px rgba(0,0,0,.5),inset 0 3px 4px rgba(255,255,255,.5); }
+  .big:active { transform:translateY(4px); }
+  video { width:100%; display:none; border-radius:20px; border:3px solid var(--gold); background:#000; margin:16px 0; box-shadow:0 18px 44px rgba(0,0,0,.6); }
+
+  .tree { position:relative; width:min(94vw,540px,64vh); aspect-ratio:3/4; margin:12px auto 0; border-radius:26px; border:3px solid var(--gold);
+          background:var(--tree) center/cover; box-shadow:0 20px 50px rgba(0,0,0,.65); overflow:hidden; }
+  .glint { position:absolute; width:7px; height:7px; border-radius:50%; background:#fff6cf; box-shadow:0 0 12px 5px rgba(255,214,110,.85); animation:twinkle 2.4s ease-in-out infinite; pointer-events:none; }
+  @keyframes twinkle { 0%,100% { opacity:0; transform:scale(.4); } 50% { opacity:1; transform:none; } }
+  .bauble { position:absolute; width:18%; aspect-ratio:300/388; transform:translate(-50%,-12%); transform-origin:50% 0; background:center/contain no-repeat; padding-top:5%;
+            font-size:clamp(1.4rem,6vw,2.1rem); text-shadow:0 2px 6px rgba(0,0,0,.75); filter:drop-shadow(0 8px 8px rgba(0,0,0,.55)); animation:swing 2.6s ease-in-out infinite; }
+  @keyframes swing { 0%,100% { transform:translate(-50%,-12%) rotate(-5deg); } 50% { transform:translate(-50%,-12%) rotate(5deg); } }
+  .bauble.done { animation:none; filter:drop-shadow(0 0 14px rgba(255,220,120,.95)); }
+  #count { font-weight:bold; margin-top:12px; }
+
+  dialog { border:0; background:none; margin:auto; padding:10px; width:min(96vw,520px); max-height:98vh; }
+  dialog::backdrop { background:rgba(12,5,4,.78); }
+  .tag { background:linear-gradient(#fffaf0,#ffe9c2); color:var(--ink); border-radius:26px; overflow:hidden; text-align:center; border:5px solid var(--c,var(--red)); padding-bottom:20px; }
+  dialog[open] .tag { animation:pop .5s cubic-bezier(.2,1.5,.5,1); }
+  @keyframes pop { from { transform:scale(.4) rotate(-7deg); opacity:0; } }
+  .tag img { width:100%; aspect-ratio:4/3; object-fit:cover; display:block; }
+  .tag h2 { color:var(--red); text-shadow:none; margin-top:12px; font-size:1.6rem; }
+  .tag p { font-family:Georgia,serif; font-size:1.3rem; margin:6px 12px 0; white-space:pre-line; text-shadow:none; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:14px; }
+  .row button { padding:12px 18px; border-radius:999px; background:#1f7d46; } .row .quiet { background:#7a4a2f; }
+
+  .choices { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:18px; }
+  .choices button { padding:0; border-radius:22px; overflow:hidden; border:4px solid var(--c); background:var(--c); box-shadow:0 12px 26px rgba(0,0,0,.55); transition:transform .2s; }
+  .choices button:hover { transform:scale(1.03); }
+  .choices img { width:100%; aspect-ratio:1; object-fit:cover; display:block; }
+  .choices span { display:grid; place-items:center; min-height:3.4em; padding:6px; line-height:1.2; font-size:1.05rem; }
+  .wobble { animation:wobble .5s; }
+  @keyframes wobble { 20%,60% { transform:rotate(-5deg); } 40%,80% { transform:rotate(5deg); } }
+  #reply { min-height:3em; margin-top:16px; font-weight:bold; font-size:1.25rem; color:var(--gold); }
+  .link { text-decoration:underline; padding:10px; }
+
+  .ticket { background:linear-gradient(135deg,#fffaf0,#ffe2a6); color:var(--ink); border-radius:22px; padding:24px 16px; margin:24px 8px 0; border:4px dashed #b9791f; box-shadow:0 0 0 8px var(--red),0 20px 60px rgba(255,190,80,.45); }
+  .ticket p { text-shadow:none; } .ticket h2 { color:var(--red); text-shadow:none; }
+  .show { font-size:clamp(2.4rem,12vw,4rem); letter-spacing:.1em; font-family:Georgia,serif; font-weight:bold; line-height:1.1; }
+  .ticket dl { display:grid; grid-template-columns:auto auto; gap:6px 14px; justify-content:center; text-align:left; margin-top:12px; font-size:1.1rem; }
+  .ticket dt { font-weight:bold; }
+  .sign { margin-top:26px; font-family:Georgia,serif; font-style:italic; font-size:1.35rem; }
+  .bit { position:fixed; top:-20px; width:12px; height:18px; z-index:3; pointer-events:none; animation:fall linear forwards; }
+  @keyframes fall { to { transform:translateY(112vh) rotate(900deg); } }
+  @media (prefers-reduced-motion:reduce) { *, dialog[open] .tag { animation:none !important; } }
+</style>
+</head>
+<body>
+<div class="bg" id="bgTree"></div><div class="bg" id="bgStage"></div>
+<canvas id="snow" aria-hidden="true"></canvas>
+<main>
+  <section class="stage on" id="intro">
+    <h1>A message from Santa</h1>
+    <video id="santaVideo" controls playsinline preload="auto"></video>
+    <p><strong>Eli, Isaac and Kim</strong>: watch this first, then find five clues hidden in the baubles.</p>
+    <button class="big" id="start">Find the clues</button>
+  </section>
+
+  <section class="stage" id="treeStage">
+    <h2>Tap a bauble!</h2>
+    <div class="tree" id="tree"></div>
+    <p id="count" aria-live="polite"></p>
+    <button class="big" id="toGuess" hidden>We're ready to guess!</button>
+  </section>
+
+  <section class="stage" id="guess">
+    <h2>So, what's the big surprise?</h2>
+    <div class="choices" id="choices"></div>
+    <p id="reply" aria-live="polite"></p>
+    <button class="link" id="backToTree">Look at the clues again</button>
+  </section>
+
+  <section class="stage" id="reveal">
+    <h1>You guessed it!</h1>
+    <video id="elvesVideo" controls playsinline preload="metadata"></video>
+    <div class="ticket">
+      <p>You're all going to see</p>
+      <h2>Cirque du Soleil</h2>
+      <div class="show">KURIOS</div>
+      <dl>
+        <dt>Where</dt><dd>Royal Albert Hall, London</dd>
+        <dt>When</dt><dd>Sunday 17 January 2027</dd>
+        <dt>Time</dt><dd>1:00pm</dd>
+        <dt>Tickets</dt><dd>Four!</dd>
+      </dl>
+    </div>
+    <p class="sign">Merry Christmas!<br>Love from Santa and the elves</p>
+    <button class="big" id="again">Play again</button>
+  </section>
+</main>
+
+<dialog id="clue"><div class="tag" id="tag">
+  <img id="pic" alt="">
+  <h2 id="clueTitle"></h2>
+  <p id="clueText"></p>
+  <div class="row"><button class="quiet" id="read">🔊 Read it to me</button><button id="close">Back to the tree</button></div>
+</div></dialog>
+
+<script>
+const SANTA_VIDEO = "santa.mp4", ELVES_VIDEO = "elves.mp4";   // build.py packs the films and pictures into one file
+const CLUES = [
+  ["art/clue1.webp", "I won't fit in a stocking,\nI won't fit under the tree.\nI'm not a thing to unwrap,\nI'm a place you will be!"],
+  ["art/clue2.webp", "When the tree's packed away\nand the new year's begun,\nall four of you set off\nfor an afternoon of fun."],
+  ["art/clue3.webp", "Look for a building,\nenormous and round,\nlike the biggest Christmas pudding\nin all London town!"],
+  ["art/clue4.webp", "There are people who fly\nthough they haven't got wings,\nwho bend like spaghetti\nand do impossible things!"],
+  ["art/clue5.webp", "An inventor's odd cupboard\nhas wonders inside:\nstrange, clanking machines…\nand the curtain swings wide!"]
+];
+const BAUBLES = [
+  ["red", 49, 29, "art/b-red.webp"], ["gold", 40, 43, "art/b-gold.webp"], ["blue", 60, 45, "art/b-blue.webp"],
+  ["silver", 34, 63, "art/b-silver.webp"], ["green", 65, 64, "art/b-green.webp"]
+];
+const FILL = { red:"#c8202f", gold:"#e0a021", blue:"#2467c9", silver:"#aebccd", green:"#1f8f4e" };
+const GUESSES = [
+  ["art/g1.webp", "A trip to the moon", "blue", "Ho ho NO! Rudolph gets rocket-sick."],
+  ["art/g2.webp", "Santa is moving in", "red", "Ho ho NO! I'd eat all your mince pies."],
+  ["art/g3.webp", "A magical circus show", "gold", null],
+  ["art/g4.webp", "A shiny new hoover", "green", "Ho ho NO! Not even the elves asked for that."]
+];
+const $ = id => document.getElementById(id);
+const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+let found = 0, current = 0;
+
+function show(id) {
+  document.querySelectorAll(".stage").forEach(s => s.classList.toggle("on", s.id === id));
+  document.body.classList.toggle("finale", id === "reveal");
+  scrollTo(0, 0);
+}
+function hush() { if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+function openClue(n, colour) {
+  current = n;
+  $("pic").src = CLUES[n][0];
+  $("clueTitle").textContent = "Clue " + (n + 1);
+  $("clueText").textContent = CLUES[n][1];
+  $("tag").style.setProperty("--c", FILL[colour]);
+  $("clue").showModal();
+}
+function buildTree() {
+  found = 0;
+  $("tree").querySelectorAll(".bauble").forEach(b => b.remove());
+  $("count").textContent = "0 of 5 clues found";
+  $("toGuess").hidden = true;
+  BAUBLES.forEach(([colour, x, y, art], i) => {
+    const b = document.createElement("button");
+    let mine = null;                       // clues always come out in order, whichever colour is tapped
+    b.className = "bauble";
+    b.style.cssText = `left:${x}%;top:${y}%;animation-delay:${-i * .5}s`;
+    b.style.backgroundImage = `url("${art}")`;
+    b.textContent = "?";
+    b.setAttribute("aria-label", colour + " bauble");
+    b.onclick = () => {
+      if (mine === null) {
+        mine = found++;
+        b.classList.add("done");
+        b.textContent = mine + 1;
+        b.setAttribute("aria-label", `${colour} bauble, clue ${mine + 1}`);
+        $("count").textContent = found + " of 5 clues found";
+        $("toGuess").hidden = found < 5;
+      }
+      openClue(mine, colour);
+    };
+    $("tree").append(b);
+  });
+}
+[[50,12],[46,22],[54,37],[37,36],[62,33],[48,52],[30,58],[70,57],[52,68],[42,74],[26,75],[74,76]].forEach(([x, y], i) => {
+  const g = document.createElement("i");
+  g.className = "glint";
+  g.style.cssText = `left:${x}%;top:${y}%;animation-delay:${i * .37}s`;
+  $("tree").append(g);
+});
+GUESSES.forEach(([art, label, colour, reply]) => {
+  const b = document.createElement("button"), img = document.createElement("img"), s = document.createElement("span");
+  b.style.setProperty("--c", FILL[colour]);
+  if (colour === "gold") b.style.color = "#3a1f14";
+  img.src = art; img.alt = ""; s.textContent = label;
+  b.append(img, s);
+  b.onclick = () => {
+    if (!reply) { show("reveal"); confetti(); $("elvesVideo").currentTime = 0; $("elvesVideo").play().catch(() => {}); return; }
+    $("reply").textContent = reply;
+    b.classList.remove("wobble"); void b.offsetWidth; b.classList.add("wobble");
+  };
+  $("choices").append(b);
+});
+function confetti() {
+  if (calm) return;
+  const colours = Object.values(FILL);
+  for (let i = 0; i < 140; i++) {
+    const c = document.createElement("i");
+    c.className = "bit";
+    c.style.cssText = `left:${Math.random()*100}vw;background:${colours[i % 5]};animation-duration:${2.5+Math.random()*3}s;animation-delay:${Math.random()*1.5}s`;
+    c.onanimationend = () => c.remove();
+    document.body.append(c);
+  }
+}
+$("start").onclick = () => { $("santaVideo").pause(); show("treeStage"); };
+$("toGuess").onclick = () => { $("reply").textContent = ""; show("guess"); };
+$("backToTree").onclick = () => show("treeStage");
+$("again").onclick = () => { $("elvesVideo").pause(); buildTree(); show("intro"); };
+$("close").onclick = () => $("clue").close();
+$("clue").addEventListener("close", hush);
+if ("speechSynthesis" in window) {
+  $("read").onclick = () => {
+    hush();
+    const u = new SpeechSynthesisUtterance(CLUES[current][1].replace(/\n/g, " "));
+    u.lang = "en-GB"; u.rate = .9;
+    speechSynthesis.speak(u);
+  };
+} else $("read").hidden = true;
+[["santaVideo", SANTA_VIDEO], ["elvesVideo", ELVES_VIDEO]].forEach(([id, src]) => { if (src) { $(id).src = src; $(id).style.display = "block"; } });
+
+const cv = $("snow"), cx = cv.getContext("2d");
+let flakes = [];
+function size() {
+  cv.width = innerWidth; cv.height = innerHeight;
+  flakes = Array.from({ length: 70 }, () => ({ x:Math.random()*cv.width, y:Math.random()*cv.height, r:.8+Math.random()*2.6, v:.3+Math.random()*.9, a:.25+Math.random()*.6 }));
+  draw();
+}
+function draw() {
+  cx.clearRect(0, 0, cv.width, cv.height);
+  flakes.forEach(f => { cx.fillStyle = `rgba(255,240,205,${f.a})`; cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 7); cx.fill(); });
+}
+function tick() {
+  flakes.forEach(f => { f.y += f.v; f.x += Math.sin(f.y / 40) * .4; if (f.y > cv.height + 5) { f.y = -5; f.x = Math.random()*cv.width; } });
+  draw(); requestAnimationFrame(tick);
+}
+addEventListener("resize", size);
+size(); if (!calm) tick();
+buildTree();
+</script>
+</body>
+</html>
