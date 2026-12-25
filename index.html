@@ -66,6 +66,11 @@
   .ticket dl { display:grid; grid-template-columns:auto auto; gap:6px 14px; justify-content:center; text-align:left; margin-top:12px; font-size:1.1rem; }
   .ticket dt { font-weight:bold; }
   .sign { margin-top:26px; font-family:Georgia,serif; font-style:italic; font-size:1.35rem; }
+  .cam { position:relative; margin:16px auto 0; width:min(100%,64vh); }
+  .cam video { margin:0; border-color:#2b2b2b; }
+  .cam div { position:absolute; left:0; right:0; top:0; display:flex; justify-content:space-between; padding:14px 16px; font:bold clamp(.8rem,3.4vw,1rem) Consolas,"Courier New",monospace; color:#fff; text-shadow:0 1px 4px #000; pointer-events:none; }
+  .rec::before { content:""; display:inline-block; width:.7em; height:.7em; margin-right:.45em; border-radius:50%; background:#ff2b2b; animation:rec 1.2s steps(2,jump-none) infinite; }
+  @keyframes rec { to { opacity:.1; } }
   .bit { position:fixed; top:-20px; width:12px; height:18px; z-index:3; pointer-events:none; animation:fall linear forwards; }
   @keyframes fall { to { transform:translateY(112vh) rotate(900deg); } }
   @media (prefers-reduced-motion:reduce) { *, dialog[open] .tag { animation:none !important; } }
@@ -111,7 +116,15 @@
       </dl>
     </div>
     <p class="sign">Merry Christmas!<br>Love from Santa and the elves</p>
-    <button class="big" id="again">Play again</button>
+    <button class="big" id="toCaught">🎥 Psst! Someone left a camera on…</button>
+  </section>
+
+  <section class="stage" id="caught">
+    <h1>Caught on camera!</h1>
+    <p>Last night, in your living room, while you were all fast asleep…</p>
+    <div class="cam"><video id="caughtVideo" controls playsinline preload="metadata"></video><div><span class="rec">REC</span><span>LIVING ROOM 03:12</span></div></div>
+    <button class="big" id="again">Play again</button><br>
+    <button class="link" id="backToTicket">Back to our tickets</button>
   </section>
 </main>
 
@@ -123,7 +136,7 @@
 </div></dialog>
 
 <script>
-const SANTA_VIDEO = "santa.mp4", ELVES_VIDEO = "elves.mp4";   // build.py packs the films and pictures into one file
+const SANTA_VIDEO = "santa.mp4", ELVES_VIDEO = "elves.mp4", CAUGHT_VIDEO = "caught.mp4";   // build.py packs the films and pictures into one file
 const CLUES = [
   ["art/clue1.webp", "I won't fit in a stocking,\nI won't fit under the tree.\nI'm not a thing to unwrap,\nI'm a place you will be!"],
   ["art/clue2.webp", "When the tree's packed away\nand the new year's begun,\nall four of you set off\nfor an afternoon of fun."],
@@ -220,7 +233,9 @@ function confetti() {
 $("start").onclick = () => { $("santaVideo").pause(); show("treeStage"); };
 $("toGuess").onclick = () => { $("reply").textContent = ""; show("guess"); };
 $("backToTree").onclick = () => show("treeStage");
-$("again").onclick = () => { $("elvesVideo").pause(); buildTree(); show("intro"); };
+$("toCaught").onclick = () => { $("elvesVideo").pause(); show("caught"); $("caughtVideo").currentTime = 0; $("caughtVideo").play().catch(() => {}); };
+$("backToTicket").onclick = () => { $("caughtVideo").pause(); show("reveal"); };
+$("again").onclick = () => { $("caughtVideo").pause(); buildTree(); show("intro"); };
 $("close").onclick = () => $("clue").close();
 $("clue").addEventListener("close", hush);
 if ("speechSynthesis" in window) {
@@ -231,7 +246,7 @@ if ("speechSynthesis" in window) {
     speechSynthesis.speak(u);
   };
 } else $("read").hidden = true;
-[["santaVideo", SANTA_VIDEO], ["elvesVideo", ELVES_VIDEO]].forEach(([id, src]) => { if (src) { $(id).src = src; $(id).style.display = "block"; } });
+[["santaVideo", SANTA_VIDEO], ["elvesVideo", ELVES_VIDEO], ["caughtVideo", CAUGHT_VIDEO]].forEach(([id, src]) => { if (src) { $(id).src = src; $(id).style.display = "block"; } });
 
 const cv = $("snow"), cx = cv.getContext("2d");
 let flakes = [];
